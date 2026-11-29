@@ -9,15 +9,17 @@ Every command in the workflows was first run here on this PC's GNU
 toolchain. Then, at your word, the folder became a git repository and was
 pushed to a private GitHub repository, `matejmaricIA/just-let-me-cook`
 (commit `cc640f6`, with your GitHub noreply address). The first CI run
-passed on both runners (see "The first CI run"). There's no tag and no
-release yet.
+passed on both runners (see "The first CI run"). Then the version became
+0.9.0 and `v0.9.0` was tagged: the release workflow made a draft release
+with the MSVC `cook.exe`, which measures the same as the README's numbers
+here (see "The first release"). The draft isn't published.
 
 ## Verdict
 
 | | Measured | Verdict |
 |---|---|---|
-| `ci.yml`, `release.yml` (SPEC.md 8, 9) | Written and read through. Every command in them run here: fmt, the three clippy runs with `-D warnings`, the tests, the debug build and `check-exe.ps1`, the tag check with four tags, the release notes. On GitHub, `ci.yml`'s first run passed: Windows (MSVC) in 6.5 minutes, Ubuntu in 1 | **Met**; `release.yml` runs at the first tag |
-| The size check (SPEC.md 6, 9) | `scripts/check-exe.ps1` in `release.yml`: `cook.exe` **5.47 MB** (5,735,424 bytes) of 10 MB, its icon (8 images) and no Visual C++ runtime DLL. It rejects a 209 MB debug exe, an exe without the icon and one that needs the runtime. On CI, MSVC's debug `cook.exe` has the icon and needs no runtime DLL | **Met** on the GNU build; the MSVC release's size comes with the first tag |
+| `ci.yml`, `release.yml` (SPEC.md 8, 9) | Written and read through. Every command in them run here: fmt, the three clippy runs with `-D warnings`, the tests, the debug build and `check-exe.ps1`, the tag check with four tags, the release notes. On GitHub, `ci.yml`'s first run passed: Windows (MSVC) in 6.5 minutes, Ubuntu in 1; `release.yml` at `v0.9.0` passed and made the draft release | **Met** |
+| The size check (SPEC.md 6, 9) | `scripts/check-exe.ps1` in `release.yml`: `cook.exe` **5.47 MB** (5,735,424 bytes) of 10 MB, its icon (8 images) and no Visual C++ runtime DLL. It rejects a 209 MB debug exe, an exe without the icon and one that needs the runtime. The released MSVC `cook.exe` (v0.9.0): **5.45 MB** (5,715,456 bytes), the icon, no runtime DLL | **Met** |
 | Screenshots (SPEC.md 8) | `docs/screenshots/`: Week, Day, Stats and the switcher, dark theme, from `cook --demo` with the tour (`scripts/screenshots.ps1`), **236 KB** together; taken twice, the same both times apart from the running timer's seconds | **Met** |
 | README (SPEC.md 8) | The seven parts in SPEC.md 8's order; no other products named; 67 lines of text; the numbers from this step's re-measure | **Met** |
 | The numbers (SPEC.md 6) re-measured on a quiet PC, two runs each | Hotkey to switcher **227.0 ms** median over 20 presses; background **2.0 MB** and **0 ms** CPU idle; main window **16 MB**; Stats on ten years **29.7 MB** (peak **34.4 MB**); every Stats range up to a year **0.7–2.2 ms**, all ten years **9.9 / 11.8 ms** (see Measurements) | **Met**, all ten years at the budget's edge |
@@ -66,7 +68,7 @@ No code in `crates/` changed.
 | `check-exe.ps1` | The release `cook.exe`; with `-MaxBytes 5MB`; the 209 MB debug `cook.exe`; `dbtool.exe` (no icon); an installed Office tool that imports `vcruntime140.dll` and `msvcp140.dll` | Passes; fails over the limit; fails over 10 MB (passes with `-IconOnly`); fails "no icon"; fails "needs the Visual C++ runtime". Exit codes 0 and 1 as expected, also after an earlier failure (it ends with `exit 0`, since GitHub's PowerShell steps pass on `$LASTEXITCODE`) |
 | The tag check | The `tag` job's shell lines with `v0.0.0`, `v0.0.1`, `0.0.0`, `v0.0.0-beta.1` against `version = "0.0.0"`, and the version parsing on `Cargo.toml` converted to CRLF | Only `v0.0.0` passes; the others name the expected tag. No `\r` in either version |
 | The release notes | The step's PowerShell on the GNU `cook.exe`, tag `v0.9.0-beta.1` | The notes file as intended (size `5.47 MB (5,735,424 bytes)`, the SHA-256), `--prerelease` added |
-| The workflows' YAML | Read through (no YAML parser on this PC): indentation, no tabs, `workflow_call`, `needs` on a called workflow, permissions per job, `shell: bash` where the steps are Bash on Windows | No problems found; `ci.yml` then ran as written (below). `release.yml` is still unrun |
+| The workflows' YAML | Read through (no YAML parser on this PC): indentation, no tabs, `workflow_call`, `needs` on a called workflow, permissions per job, `shell: bash` where the steps are Bash on Windows | No problems found; both then ran as written (below) |
 | `screenshots.ps1` | Two full runs, plus `-Reuse` while tuning the cut | See What was built; between the runs only the running timer's block and seconds differ (`week`: 1,317 pixels, `stats`: 106, `switcher`: 74, `day`: none). No `cook.exe` left running, the demo's folder gone both times |
 
 ### The first CI run
@@ -81,11 +83,37 @@ warnings and no annotations. What it was to show, and what it showed:
 5. **Windows**: rustc 1.94.1 from `Cargo.toml`'s `rust-version`; the three clippy runs clean with `-D warnings`; `cook` 120 pass (1 ignored), `core` 15 + 67 + 1. 6.5 minutes without a cache; Ubuntu 1 minute.
 6. **The runner images**: `windows-latest` is now `windows-2025-vs2026`, `ubuntu-latest` is `ubuntu-26.04`. For step 8's Linux release job on `ubuntu-22.04` (SPEC.md 8's "older Ubuntu runner"), check that GitHub still offers that image then.
 
-Still to come, **at the first tag** (when you choose to make one): the `tag`
-job, the checks called from `release.yml`, the size line of the MSVC release
-`cook.exe` (expected near the GNU build's 5.47 MB), and a draft release with
-`cook.exe` and the notes. Then the exe from the draft, run here with
-`measure.ps1`, against this PC's numbers (Open issues 2).
+### The first release (v0.9.0)
+
+At your word: `version = "0.9.0"` in `Cargo.toml` (and the two workspace
+entries in `Cargo.lock`; commit `5a79042`), then the annotated tag `v0.9.0`
+pushed. `release.yml`'s run 46274229530 **passed** in 9 minutes: the `tag`
+job ("Releasing 0.9.0"), the checks called from `ci.yml` (both green), and
+the build job (fat LTO; 6.8 minutes in all). `check-exe.ps1` on the release `cook.exe`:
+**5,715,456 bytes (5.45 MB)**, 20 KB smaller than this PC's GNU build, the
+icon with 8 images, no Visual C++ runtime DLL. The draft "Just Let Me Cook!
+v0.9.0" (not a pre-release) has `cook.exe` and the notes with its SHA-256
+`837ebc7ed30bbabd384691dc8e9cfe9f2cd209cb0eaef33ed4cdae03cfe80c14`.
+
+**The release exe, measured here** (Open issues 2): downloaded from the draft
+with `gh release download` into `just-let-me-cook-target\step9\release-v0.9.0`
+(SHA-256 as above, no mark of the web), then `measure.ps1` as in
+Measurements, twice, and once more right after this PC's GNU build, to tell
+the build from the PC's load:
+
+| | Release (MSVC) runs 1 / 2 / 3 | GNU, just before run 3 | README (GNU, earlier) |
+|---|---|---|---|
+| PC during the run | 16–26% CPU, 950–1,200 MB free / the same / **1% CPU, 2 GB free** | 72% CPU, 250 MB free by its end | 5–8% CPU, 1.1–1.3 GB free |
+| Hotkey → switcher, median (min–max) | 243.9 (208–670) / 269.4 (244–391) / **226.0 ms** (204–556) | 269.8 ms (255–425) | 227.0 ms |
+| … our first UI pass, median | 3.9 / 4.2 / 3.9 ms | 4.6 ms | 3.9 ms |
+| Switcher / main window RAM | 16.1 / 15.7–16.1 MB | 16.2 / 16.3 MB | 16.3–16.6 / 15.9–16.1 MB |
+| Background after start / after 60 s, CPU | 2.05–2.10 / 2.00–2.05 MB, 0 ms | 2.05 / 2.00 MB, 0 ms | 2.0 MB, 0 ms |
+
+Each build is as fast as the PC lets it be: on a quiet PC the release exe's
+median is 226 ms, the README's 227; under load either build is 245–270 ms.
+Our own part of a press and the memory are the same in both. So the README's
+numbers stand for the release as they are, and its "5.5 MB" covers both
+5.45 and 5.47 MB.
 
 ## Measurements
 
@@ -192,7 +220,7 @@ As before: any you don't answer counts as accepted. 1–18 are the plan's, built
 6. **CI runs every test**, the HDD one included; the perf test stays ignored. Built as recommended.
 7. **CI caches with `Swatinem/rust-cache`.** Built as recommended.
 8. **A tag runs the checks, then makes a draft release with `gh`.** Built as recommended.
-9. **The tag must match `Cargo.toml`'s version.** Built as recommended. `Cargo.toml` is still `0.0.0`: you choose the first version when you tag.
+9. **The tag must match `Cargo.toml`'s version.** Built as recommended. You chose 0.9.0 for the first tag (`v0.9.0`, Windows only; 1.0.0 comes after step 8).
 10. **No Linux binary until step 8.** Built as recommended.
 11. **The download is called `cook.exe`.** Built as recommended.
 12. **The README's pictures**: the Week view as the hero, Day, Stats and the switcher in a row. Built as recommended.
@@ -219,8 +247,8 @@ As before: any you don't answer counts as accepted. 1–18 are the plan's, built
 
 ## Open issues
 
-1. **`release.yml` has never run**; `ci.yml` has, and passed (see "The first CI run"). The first tag shows the rest.
-2. **The README's numbers come from this PC's GNU build**, and the release is built with MSVC. Once there's a release, its `cook.exe` should be measured here once with `measure.ps1`, and the README's size line set to what the release job printed.
+1. **The draft release isn't published**, and the repository is private: a published release is seen only by you until the repository is public (Settings → General → Danger Zone → Change visibility).
+2. **Closed: the release exe matches the README's numbers** (see "The first release"): 5.45 MB, 226 ms median on a quiet PC, the same memory.
 3. **Stats over all ten years is at the 10 ms budget's edge**: 9.9 and 11.8 ms medians on a quiet PC (step 6's 34 ms was a busy one). The README gives "10–12 ms"; step 6's Decision 16 is still yours.
 4. **The pictures are dated**: the Week view says "23 – 29 Nov 2026". Retaking them is `scripts\screenshots.ps1` (about 20 s).
 5. **Carried over**: the HDD test (`concurrent_writers`); from step 7, the Win key not recordable; from step 6, the heatmap's small squares and a person using Stats; from step 5, a person using the switcher and the popup; from steps 3–4, scrolling while dragging near an edge, short entries hard to grab, mixed-DPI placement.
