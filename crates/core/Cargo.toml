@@ -1,0 +1,16 @@
+[package]
+name = "cook-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+# SPEC.md 7.5. Size cost in a release build, measured with probes:
+# SQLite ~0.7 MB (trimmed in .cargo/config.toml), jiff ~0.5 MB (about half of
+# it the IANA time zone data, bundled on Windows only), uuid a few KB.
+[dependencies]
+rusqlite = { version = "0.43", features = ["bundled"] }
+uuid = { version = "1", default-features = false, features = ["std", "v7"] }
+# The local time zone from the OS; on Windows its IANA rules come from the
+# bundled tzdb, elsewhere from /usr/share/zoneinfo.
+jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }

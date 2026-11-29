@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/cook"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+# Pinned to the installed toolchain; resolver 3 then picks dependency
+# versions that build on it (eframe 0.35 is the newest that does).
+rust-version = "1.94"
+
+# SPEC.md section 7.5
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

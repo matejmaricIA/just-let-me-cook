@@ -1,0 +1,5 @@
+# cargo's build folder (the development PC builds outside the repository,
+# see scripts/env-gnu.ps1; CI and everyone else build here)
+/target/
+# GNU build tools staged at the root by a step 7 check run
+/check/

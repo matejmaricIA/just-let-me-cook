@@ -1,0 +1,75 @@
+# Checks on every push (SPEC.md 8, 9): formatting, clippy and the tests, on
+# Ubuntu and Windows. release.yml runs this first on a version tag.
+#
+# Until step 8 (Ubuntu), `cook` builds on Windows only: the Ubuntu job checks
+# the formatting of everything and lints and tests `core`. Step 8 widens it to
+# the whole workspace.
+
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  ubuntu:
+    name: Ubuntu (fmt, core)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Rust (Cargo.toml's rust-version)
+        run: |
+          version=$(sed -n 's/^rust-version = "\([^"]*\)".*/\1/p' Cargo.toml)
+          rustup toolchain install "$version" --profile minimal --component rustfmt,clippy
+          rustup default "$version"
+          rustc --version
+      - uses: Swatinem/rust-cache@v2
+      - name: Formatting
+        run: cargo fmt --all --check
+      - name: Clippy (core)
+        run: cargo clippy -p cook-core --all-targets --locked -- -D warnings
+      - name: Tests (core)
+        run: cargo test -p cook-core --locked
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Rust (Cargo.toml's rust-version)
+        shell: bash
+        run: |
+          # [^"]* and .* so a CRLF checkout on Windows leaves no \r in the version.
+          version=$(sed -n 's/^rust-version = "\([^"]*\)".*/\1/p' Cargo.toml)
+          rustup toolchain install "$version" --profile minimal --component clippy
+          rustup default "$version"
+          rustc --version
+      - uses: Swatinem/rust-cache@v2
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Clippy (the developer tour)
+        run: cargo clippy -p cook --all-targets --features tour --locked -- -D warnings
+      # The tour is compiled into debug builds only, so release code is linted on its own.
+      - name: Clippy (release)
+        run: cargo clippy -p cook --release --locked -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --locked
+      # build.rs links the icon as a hand-written COFF object; this is where
+      # MSVC's linker takes it (the development PC uses GNU ld).
+      - name: Build cook.exe and check its icon
+        run: |
+          cargo build -p cook --bin cook --locked
+          ./scripts/check-exe.ps1 target/debug/cook.exe -IconOnly

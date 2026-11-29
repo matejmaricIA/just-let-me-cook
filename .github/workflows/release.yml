@@ -1,0 +1,84 @@
+# On a version tag (v*): the checks from ci.yml, then cook.exe built, checked
+# against the 10 MB budget (SPEC.md 6, 9) and attached to a draft GitHub
+# Release, which is published by hand after a look.
+#
+# The tag must be "v" + the version in Cargo.toml (v0.1.0 for 0.1.0). A tag
+# with a hyphen (v0.9.0-beta.1) makes a pre-release.
+#
+# Step 8 (Ubuntu) adds a job on ubuntu-22.04, the oldest Ubuntu runner, so the
+# Linux binary also runs on older Ubuntu versions (SPEC.md 8), and attaches its
+# `cook` to the same draft with `gh release upload`.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  tag:
+    name: Tag matches Cargo.toml
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          version=$(sed -n 's/^version = "\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME doesn't match version = \"$version\" in Cargo.toml (expected v$version)"
+            exit 1
+          fi
+          echo "Releasing $version"
+
+  checks:
+    needs: tag
+    uses: ./.github/workflows/ci.yml
+
+  windows:
+    name: cook.exe
+    needs: checks
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Rust (Cargo.toml's rust-version)
+        shell: bash
+        run: |
+          # [^"]* and .* so a CRLF checkout leaves no \r in the version.
+          version=$(sed -n 's/^rust-version = "\([^"]*\)".*/\1/p' Cargo.toml)
+          rustup toolchain install "$version" --profile minimal
+          rustup default "$version"
+          rustc --version
+      - name: Build
+        run: cargo build --release -p cook --locked
+      - name: Size (at most 10 MB) and icon
+        run: ./scripts/check-exe.ps1 target/release/cook.exe
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $exe = 'target/release/cook.exe'
+          $size = (Get-Item $exe).Length
+          $sha = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $notes = @(
+            '**Windows 10/11, 64-bit.** Download `cook.exe` and run it: there is nothing to install.',
+            '',
+            'The exe is not signed, so the first run shows "Windows protected your PC": click *More info*, then *Run anyway*.',
+            '',
+            ('| File | Size | SHA-256 |'),
+            ('|---|---|---|'),
+            ('| `cook.exe` | {0:N2} MB ({1:N0} bytes) | `{2}` |' -f ($size / 1MB), $size, $sha)
+          ) -join "`n"
+          Set-Content -Path notes.md -Value $notes -Encoding utf8
+          Get-Content notes.md
+          $flags = @('--draft', '--verify-tag', '--title', "Just Let Me Cook! $tag", '--notes-file', 'notes.md')
+          if ($tag.Contains('-')) { $flags += '--prerelease' }
+          gh release create $tag $exe @flags
