@@ -5,17 +5,19 @@ only; Ubuntu (step 8) comes later and finishes it (see "For step 8"). The
 plan was `docs/step9-plan.md`. Its 18 decisions are built as recommended,
 and four more came up while building (see Decisions).
 
-The folder isn't a git repository, so the workflows have never run: every
-command in them was run here on this PC's GNU toolchain instead, and "What
-the first CI run must show" lists what only GitHub can check. Nothing is
-committed, there's no `git init`, and nothing was pushed.
+Every command in the workflows was first run here on this PC's GNU
+toolchain. Then, at your word, the folder became a git repository and was
+pushed to a private GitHub repository, `matejmaricIA/just-let-me-cook`
+(commit `cc640f6`, with your GitHub noreply address). The first CI run
+passed on both runners (see "The first CI run"). There's no tag and no
+release yet.
 
 ## Verdict
 
 | | Measured | Verdict |
 |---|---|---|
-| `ci.yml`, `release.yml` (SPEC.md 8, 9) | Written and read through. Every command in them run here: fmt, the three clippy runs with `-D warnings`, the tests, the debug build and `check-exe.ps1`, the tag check with four tags, the release notes. MSVC, Ubuntu and `gh release create` can't run here | **Written; the first run on GitHub is still to come** |
-| The size check (SPEC.md 6, 9) | `scripts/check-exe.ps1` in `release.yml`: `cook.exe` **5.47 MB** (5,735,424 bytes) of 10 MB, its icon (8 images) and no Visual C++ runtime DLL. It rejects a 209 MB debug exe, an exe without the icon and one that needs the runtime | **Met** on the GNU build; the MSVC build is checked by its first release |
+| `ci.yml`, `release.yml` (SPEC.md 8, 9) | Written and read through. Every command in them run here: fmt, the three clippy runs with `-D warnings`, the tests, the debug build and `check-exe.ps1`, the tag check with four tags, the release notes. On GitHub, `ci.yml`'s first run passed: Windows (MSVC) in 6.5 minutes, Ubuntu in 1 | **Met**; `release.yml` runs at the first tag |
+| The size check (SPEC.md 6, 9) | `scripts/check-exe.ps1` in `release.yml`: `cook.exe` **5.47 MB** (5,735,424 bytes) of 10 MB, its icon (8 images) and no Visual C++ runtime DLL. It rejects a 209 MB debug exe, an exe without the icon and one that needs the runtime. On CI, MSVC's debug `cook.exe` has the icon and needs no runtime DLL | **Met** on the GNU build; the MSVC release's size comes with the first tag |
 | Screenshots (SPEC.md 8) | `docs/screenshots/`: Week, Day, Stats and the switcher, dark theme, from `cook --demo` with the tour (`scripts/screenshots.ps1`), **236 KB** together; taken twice, the same both times apart from the running timer's seconds | **Met** |
 | README (SPEC.md 8) | The seven parts in SPEC.md 8's order; no other products named; 67 lines of text; the numbers from this step's re-measure | **Met** |
 | The numbers (SPEC.md 6) re-measured on a quiet PC, two runs each | Hotkey to switcher **227.0 ms** median over 20 presses; background **2.0 MB** and **0 ms** CPU idle; main window **16 MB**; Stats on ten years **29.7 MB** (peak **34.4 MB**); every Stats range up to a year **0.7–2.2 ms**, all ten years **9.9 / 11.8 ms** (see Measurements) | **Met**, all ten years at the budget's edge |
@@ -64,17 +66,26 @@ No code in `crates/` changed.
 | `check-exe.ps1` | The release `cook.exe`; with `-MaxBytes 5MB`; the 209 MB debug `cook.exe`; `dbtool.exe` (no icon); an installed Office tool that imports `vcruntime140.dll` and `msvcp140.dll` | Passes; fails over the limit; fails over 10 MB (passes with `-IconOnly`); fails "no icon"; fails "needs the Visual C++ runtime". Exit codes 0 and 1 as expected, also after an earlier failure (it ends with `exit 0`, since GitHub's PowerShell steps pass on `$LASTEXITCODE`) |
 | The tag check | The `tag` job's shell lines with `v0.0.0`, `v0.0.1`, `0.0.0`, `v0.0.0-beta.1` against `version = "0.0.0"`, and the version parsing on `Cargo.toml` converted to CRLF | Only `v0.0.0` passes; the others name the expected tag. No `\r` in either version |
 | The release notes | The step's PowerShell on the GNU `cook.exe`, tag `v0.9.0-beta.1` | The notes file as intended (size `5.47 MB (5,735,424 bytes)`, the SHA-256), `--prerelease` added |
-| The workflows' YAML | Read through (no YAML parser on this PC): indentation, no tabs, `workflow_call`, `needs` on a called workflow, permissions per job, `shell: bash` where the steps are Bash on Windows | No problems found; the first push will tell |
+| The workflows' YAML | Read through (no YAML parser on this PC): indentation, no tabs, `workflow_call`, `needs` on a called workflow, permissions per job, `shell: bash` where the steps are Bash on Windows | No problems found; `ci.yml` then ran as written (below). `release.yml` is still unrun |
 | `screenshots.ps1` | Two full runs, plus `-Reuse` while tuning the cut | See What was built; between the runs only the running timer's block and seconds differ (`week`: 1,317 pixels, `stats`: 106, `switcher`: 74, `day`: none). No `cook.exe` left running, the demo's folder gone both times |
 
-### What the first CI run must show
+### The first CI run
 
-When you make the repository and push (I'll ask before `git init` or anything on GitHub):
-1. **The Windows job's "Tests" step links `cook`'s test executable with the icon object** (cargo passes `rustc-link-arg-bins` to a binary's tests too), so a refusal by MSVC's linker shows there first, as a `LNK` error naming `cook-icon.obj`. "Build cook.exe and check its icon" must print `icon: 8 images`. If MSVC refuses the object, the fallback is `rc.exe` in `build.rs` for the MSVC target (step 7 open issue 4).
-2. **`+crt-static`** builds with the proc-macro crates and SQLite's C code, and `check-exe.ps1` prints `runtime: no Visual C++ runtime DLLs needed`.
-3. **The Ubuntu job** finds `core` building with the runner's GCC and its tests passing (they use `std::env::temp_dir()` and fixed time zones).
-4. **`concurrent_writers`** passes on the runners' SSDs (it fails only on this PC's HDD).
-5. **The first tag** (when you choose to make one): the `tag` job, the checks, the size line of the MSVC `cook.exe` (expected near the GNU build's 5.47 MB), and a draft release with `cook.exe` and the notes. Then the exe from the draft, run here with `measure.ps1`, against this PC's numbers (Open issues 2).
+Pushed to the private `matejmaricIA/just-let-me-cook` on 29 November at
+your word; `ci.yml`'s run 46273048039 on `cc640f6` **passed**, with no
+warnings and no annotations. What it was to show, and what it showed:
+1. **MSVC's linker takes the icon object** (step 7 open issue 4): the "Tests" step linked `cook`'s test executable with it, and "Build cook.exe and check its icon" printed `icon: 8 images, 16 px, … 256 px` for MSVC's debug `cook.exe` (32.7 MB; GNU's is 209 MB). The `rc.exe` fallback isn't needed. **Closed.**
+2. **`+crt-static`** built with the proc-macro crates and SQLite's C code: `runtime: no Visual C++ runtime DLLs needed`.
+3. **The Ubuntu job**: `cargo fmt --all --check` clean; `core` built with the runner's GCC; clippy clean; its tests 15 + 67 + 1 pass.
+4. **`concurrent_writers` passes** on both runners (it fails only on this PC's HDD).
+5. **Windows**: rustc 1.94.1 from `Cargo.toml`'s `rust-version`; the three clippy runs clean with `-D warnings`; `cook` 120 pass (1 ignored), `core` 15 + 67 + 1. 6.5 minutes without a cache; Ubuntu 1 minute.
+6. **The runner images**: `windows-latest` is now `windows-2025-vs2026`, `ubuntu-latest` is `ubuntu-26.04`. For step 8's Linux release job on `ubuntu-22.04` (SPEC.md 8's "older Ubuntu runner"), check that GitHub still offers that image then.
+
+Still to come, **at the first tag** (when you choose to make one): the `tag`
+job, the checks called from `release.yml`, the size line of the MSVC release
+`cook.exe` (expected near the GNU build's 5.47 MB), and a draft release with
+`cook.exe` and the notes. Then the exe from the draft, run here with
+`measure.ps1`, against this PC's numbers (Open issues 2).
 
 ## Measurements
 
@@ -208,7 +219,7 @@ As before: any you don't answer counts as accepted. 1–18 are the plan's, built
 
 ## Open issues
 
-1. **The workflows have never run.** The first push and the first tag show what's in "What the first CI run must show".
+1. **`release.yml` has never run**; `ci.yml` has, and passed (see "The first CI run"). The first tag shows the rest.
 2. **The README's numbers come from this PC's GNU build**, and the release is built with MSVC. Once there's a release, its `cook.exe` should be measured here once with `measure.ps1`, and the README's size line set to what the release job printed.
 3. **Stats over all ten years is at the 10 ms budget's edge**: 9.9 and 11.8 ms medians on a quiet PC (step 6's 34 ms was a busy one). The README gives "10–12 ms"; step 6's Decision 16 is still yours.
 4. **The pictures are dated**: the Week view says "23 – 29 Nov 2026". Retaking them is `scripts\screenshots.ps1` (about 20 s).
