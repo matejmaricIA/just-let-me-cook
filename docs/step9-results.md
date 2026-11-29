@@ -12,7 +12,8 @@ pushed to a private GitHub repository, `matejmaricIA/just-let-me-cook`
 passed on both runners (see "The first CI run"). Then the version became
 0.9.0 and `v0.9.0` was tagged: the release workflow made a draft release
 with the MSVC `cook.exe`, which measures the same as the README's numbers
-here (see "The first release"). The draft isn't published.
+here (see "The first release"). On 29 November, at your word, the
+repository was made public and v0.9.0 published as its latest release.
 
 ## Verdict
 
@@ -247,7 +248,7 @@ As before: any you don't answer counts as accepted. 1–18 are the plan's, built
 
 ## Open issues
 
-1. **The draft release isn't published**, and the repository is private: a published release is seen only by you until the repository is public (Settings → General → Danger Zone → Change visibility).
+1. **Closed: the repository is public and v0.9.0 is published** (29 November) at github.com/matejmaricIA/just-let-me-cook. Checked without signing in: the page, the README's `releases/latest` link (to v0.9.0), `releases/latest/download/cook.exe` and the screenshots.
 2. **Closed: the release exe matches the README's numbers** (see "The first release"): 5.45 MB, 226 ms median on a quiet PC, the same memory.
 3. **Stats over all ten years is at the 10 ms budget's edge**: 9.9 and 11.8 ms medians on a quiet PC (step 6's 34 ms was a busy one). The README gives "10–12 ms"; step 6's Decision 16 is still yours.
 4. **The pictures are dated**: the Week view says "23 – 29 Nov 2026". Retaking them is `scripts\screenshots.ps1` (about 20 s).
