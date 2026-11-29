@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/core", "crates/cook"]
 
 [workspace.package]
-version = "0.0.0"
+version = "0.9.0"
 edition = "2024"
 license = "MIT"
 # Pinned to the installed toolchain; resolver 3 then picks dependency
